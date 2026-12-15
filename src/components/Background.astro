@@ -1,0 +1,274 @@
+---
+import type { ThemeName } from "../lib/weave";
+
+interface Props {
+    theme?: ThemeName;
+    dualWeave?: boolean;
+    order?: 2 | 3;
+    baseOpacity?: number;
+    waveSpeed?: number;
+    ambientPulses?: boolean;
+    showControls?: boolean;
+}
+
+const {
+    theme = "kanagawa",
+    dualWeave = true,
+    order = 3,
+    baseOpacity = 0.22,
+    waveSpeed = 18,
+    ambientPulses = true,
+    showControls = true,
+} = Astro.props;
+---
+
+<canvas
+    id="peano-weave-canvas"
+    class="peano-canvas"
+    data-theme={theme}
+    data-dual={String(dualWeave)}
+    data-order={String(order)}
+    data-opacity={String(baseOpacity)}
+    data-speed={String(waveSpeed)}
+    data-ambient={String(ambientPulses)}
+    aria-hidden="true"
+></canvas>
+
+{showControls && (
+    <aside class="peano-controls" data-open="false">
+        <button class="toggle-btn" type="button" aria-expanded="false">
+            Weave Controls
+        </button>
+        <div class="drawer">
+            <label>
+                <span>Theme</span>
+                <select data-ctrl="theme">
+                    <option value="kanagawa" selected={theme === "kanagawa"}>
+                        Kanagawa Wave
+                    </option>
+                    <option
+                        value="catppuccin"
+                        selected={theme === "catppuccin"}
+                    >
+                        Catppuccin Mocha
+                    </option>
+                    <option
+                        value="monochrome"
+                        selected={theme === "monochrome"}
+                    >
+                        Monochrome Ink
+                    </option>
+                </select>
+            </label>
+
+            <label class="row">
+                <span>Dual Over/Under Weave</span>
+                <input
+                    type="checkbox"
+                    data-ctrl="dualWeave"
+                    checked={dualWeave}
+                />
+            </label>
+
+            <label>
+                <span>Grid Order (3^n)</span>
+                <select data-ctrl="order">
+                    <option value="2" selected={order === 2}>
+                        Order 2 (9×9)
+                    </option>
+                    <option value="3" selected={order === 3}>
+                        Order 3 (27×27)
+                    </option>
+                </select>
+            </label>
+
+            <label>
+                <span>Base Opacity</span>
+                <input
+                    type="range"
+                    min="0.06"
+                    max="0.45"
+                    step="0.02"
+                    value={baseOpacity}
+                    data-ctrl="baseOpacity"
+                />
+            </label>
+
+            <label>
+                <span>Wave Speed</span>
+                <input
+                    type="range"
+                    min="6"
+                    max="36"
+                    step="2"
+                    value={waveSpeed}
+                    data-ctrl="waveSpeed"
+                />
+            </label>
+
+            <label class="row">
+                <span>Ambient Pulses</span>
+                <input
+                    type="checkbox"
+                    data-ctrl="ambientPulses"
+                    checked={ambientPulses}
+                />
+            </label>
+        </div>
+    </aside>
+)}
+
+<script>
+    import { PeanoWeaveEngine, type ThemeName } from "../lib/weave";
+
+    let engine: PeanoWeaveEngine | null = null;
+
+    function initPeano() {
+        engine?.destroy();
+        const canvas = document.getElementById(
+            "peano-weave-canvas",
+        ) as HTMLCanvasElement | null;
+        if (!canvas) return;
+
+        const initialTheme = (canvas.dataset.theme as ThemeName) || "kanagawa";
+        document.documentElement.dataset.theme = initialTheme;
+
+        engine = new PeanoWeaveEngine(canvas, {
+            theme: initialTheme,
+            dualWeave: canvas.dataset.dual === "true",
+            order: (Number(canvas.dataset.order) === 2 ? 2 : 3) as 2 | 3,
+            baseOpacity: Number(canvas.dataset.opacity) || 0.22,
+            waveSpeed: Number(canvas.dataset.speed) || 18,
+            ambientPulses: canvas.dataset.ambient === "true",
+        });
+
+        const panel = document.querySelector(
+            ".peano-controls",
+        ) as HTMLElement | null;
+        const toggle = panel?.querySelector(
+            ".toggle-btn",
+        ) as HTMLButtonElement | null;
+
+        toggle?.addEventListener("click", () => {
+            const next = panel!.dataset.open !== "true";
+            panel!.dataset.open = String(next);
+            toggle.setAttribute("aria-expanded", String(next));
+        });
+
+        panel?.querySelectorAll("[data-ctrl]").forEach((el) => {
+            el.addEventListener("input", () => {
+                const input = el as HTMLInputElement | HTMLSelectElement;
+                const key = input.dataset.ctrl;
+                if (!engine || !key) return;
+
+                if (key === "theme") {
+                    const val = input.value as ThemeName;
+                    document.documentElement.dataset.theme = val;
+                    engine.updateOptions({ theme: val });
+                } else if (key === "dualWeave" || key === "ambientPulses") {
+                    engine.updateOptions({
+                        [key]: (input as HTMLInputElement).checked,
+                    });
+                } else if (key === "order") {
+                    engine.updateOptions({
+                        order: (Number(input.value) === 2 ? 2 : 3) as 2 | 3,
+                    });
+                } else if (key === "baseOpacity" || key === "waveSpeed") {
+                    engine.updateOptions({ [key]: Number(input.value) });
+                }
+            });
+        });
+    }
+
+    document.addEventListener("astro:page-load", initPeano);
+    document.addEventListener("astro:before-swap", () => {
+        engine?.destroy();
+        engine = null;
+    });
+
+    if (document.readyState !== "loading") {
+        initPeano();
+    } else {
+        document.addEventListener("DOMContentLoaded", initPeano, {
+            once: true,
+        });
+    }
+</script>
+
+<style>
+    .peano-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        pointer-events: none;
+        display: block;
+    }
+
+    .peano-controls {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 20;
+        font-family:
+            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        color: var(--text-muted, #a6adc8);
+    }
+
+    .toggle-btn {
+        margin-left: auto;
+        display: block;
+        padding: 0.45rem 0.75rem;
+        background: var(--card-bg, rgba(22, 22, 29, 0.85));
+        color: var(--text-primary, #dcd7ba);
+        border: 1px solid var(--border-accent, rgba(126, 156, 216, 0.35));
+        backdrop-filter: blur(10px);
+        cursor: pointer;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .drawer {
+        display: none;
+        margin-top: 0.5rem;
+        padding: 0.9rem;
+        width: 230px;
+        background: var(--card-bg, rgba(22, 22, 29, 0.92));
+        border: 1px solid var(--border-accent, rgba(126, 156, 216, 0.35));
+        backdrop-filter: blur(12px);
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+
+    .peano-controls[data-open="true"] .drawer {
+        display: flex;
+    }
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    label.row {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    select,
+    input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent, #7fb4ca);
+    }
+
+    select {
+        background: rgba(0, 0, 0, 0.35);
+        color: var(--text-primary, #dcd7ba);
+        border: 1px solid var(--border-accent, rgba(126, 156, 216, 0.35));
+        padding: 0.3rem;
+        font-family: inherit;
+    }
+</style>

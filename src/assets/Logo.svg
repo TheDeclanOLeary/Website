@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="56 164 1012 1064">
   <rect width="1125" height="1398" fill="#000"/>
   <g stroke="#000" stroke-width="7" stroke-linejoin="miter" stroke-linecap="butt">
-    <ellipse cx="562" cy="696" rx="502" ry="528" fill="#fff"/>
+    <ellipse cx="562" cy="696" rx="502" ry="528" fill="#82878b"/>
     <g fill="#000">
       <path d="M497 268 C299 301 149 482 149 696 C149 911 299 1092 497 1125 Z"/>
       <path d="M630 268 C804 298 936 437 970 619 H630 Z"/>

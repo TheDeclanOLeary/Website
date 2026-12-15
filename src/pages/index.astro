@@ -1,37 +1,87 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import logo from "../assets/Logo.svg";
-import Box from "../components/Box.astro";
+import PeanoBackground from "../components/Background.astro";
+import ProfileCard from "../components/ProfileCard.astro";
 ---
 
-<Layout>
-    <div class="grid grid-cols-3 min-h-screen gap-4 bg-background">
-        <div class="row-start-2 col-start-2 mx-auto">
-            <img src={logo.src} width="200" height="200" alt="Astro Homepage" />
-        </div>
-        <Box class="row-start-1 col-start-2">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-        <Box class="row-start-1 col-start-3">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-        <Box class="row-start-2 col-start-3">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-        <Box class="row-start-1 row-span-2">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-        <Box class="row-start-3">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-        <Box class="row-start-3 col-span-2">
-            <h2 class="text-3xl font-bold text-center">About Me</h2>
-            <p class="mt-4 text-center">Welcome to my website!</p>
-        </Box>
-    </div>
-</Layout>
+<!doctype html>
+<html lang="en" data-theme="kanagawa">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Declan O'Leary</title>
+    </head>
+    <body>
+        <PeanoBackground
+            theme="kanagawa"
+            dualWeave={true}
+            order={3}
+            baseOpacity={0.22}
+            showControls={true}
+        />
+
+        <main class="viewport-center">
+            <ProfileCard />
+        </main>
+    </body>
+</html>
+
+<style is:global>
+    :root,
+    :root[data-theme="kanagawa"] {
+        --card-bg: rgba(22, 22, 29, 0.78);
+        --card-core: #16161d;
+        --text-primary: #dcd7ba;
+        --text-muted: #9ea3b5;
+        --accent: #7fb4ca;
+        --border-accent: rgba(126, 156, 216, 0.35);
+        --border-subtle: rgba(126, 156, 216, 0.16);
+    }
+
+    :root[data-theme="catppuccin"] {
+        --card-bg: rgba(24, 24, 37, 0.8);
+        --card-core: #181825;
+        --text-primary: #cdd6f4;
+        --text-muted: #a6adc8;
+        --accent: #89dceb;
+        --border-accent: rgba(137, 180, 250, 0.35);
+        --border-subtle: rgba(137, 180, 250, 0.16);
+    }
+
+    :root[data-theme="monochrome"] {
+        --card-bg: rgba(12, 12, 14, 0.84);
+        --card-core: #0c0c0e;
+        --text-primary: #f4f4f5;
+        --text-muted: #a1a1aa;
+        --accent: #ffffff;
+        --border-accent: rgba(255, 255, 255, 0.28);
+        --border-subtle: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html,
+    body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--card-core);
+        font-family:
+            system-ui,
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            sans-serif;
+        overflow-x: hidden;
+    }
+
+    .viewport-center {
+        position: relative;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 2rem 1rem;
+    }
+</style>

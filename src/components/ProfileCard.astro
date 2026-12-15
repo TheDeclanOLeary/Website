@@ -1,0 +1,294 @@
+---
+interface LinkItem {
+    label: string;
+    href: string;
+}
+
+interface Props {
+    name?: string;
+    tagline?: string;
+    bio?: string;
+    links?: LinkItem[];
+}
+
+const {
+    name = "Declan O'Leary",
+    tagline = "CS & Applied Math · Robotics & Systems",
+    bio = "Building teleoperation interfaces, deterministic state machines, and self-hosted Linux infrastructure.",
+    links = [
+        { label: "GitHub", href: "https://github.com/" },
+        { label: "Projects", href: "/projects" },
+        { label: "Homelab", href: "/homelab" },
+        { label: "Contact", href: "mailto:hello@declandev.com" },
+    ],
+} = Astro.props;
+---
+
+<section class="card-shell" aria-label="Profile">
+    <div class="card-inner">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <button
+            class="monogram-btn"
+            type="button"
+            title="Pulse weave"
+            data-pulse-trigger
+        >
+            <!-- Replace with your own SVG file if desired -->
+            <svg
+                viewBox="0 0 120 120"
+                width="76"
+                height="76"
+                fill="none"
+                aria-hidden="true"
+            >
+                <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    stroke="currentColor"
+                    stroke-width="8"
+                />
+                <circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    stroke="var(--card-core, #16161d)"
+                    stroke-width="4"
+                />
+
+                <!-- Vertical spine -->
+                <line
+                    x1="56"
+                    y1="9"
+                    x2="56"
+                    y2="111"
+                    stroke="currentColor"
+                    stroke-width="8"
+                />
+                <line
+                    x1="56"
+                    y1="9"
+                    x2="56"
+                    y2="111"
+                    stroke="var(--card-core, #16161d)"
+                    stroke-width="4"
+                />
+
+                <!-- Upper horizontal bar (passes under center spine) -->
+                <line
+                    x1="63"
+                    y1="53"
+                    x2="111"
+                    y2="53"
+                    stroke="currentColor"
+                    stroke-width="8"
+                />
+                <line
+                    x1="63"
+                    y1="53"
+                    x2="111"
+                    y2="53"
+                    stroke="var(--card-core, #16161d)"
+                    stroke-width="4"
+                />
+
+                <!-- Lower horizontal bar (weaves over spine) -->
+                <line
+                    x1="52"
+                    y1="65"
+                    x2="111"
+                    y2="65"
+                    stroke="var(--card-core, #16161d)"
+                    stroke-width="11"
+                />
+                <line
+                    x1="52"
+                    y1="65"
+                    x2="111"
+                    y2="65"
+                    stroke="currentColor"
+                    stroke-width="8"
+                />
+                <line
+                    x1="52"
+                    y1="65"
+                    x2="111"
+                    y2="65"
+                    stroke="var(--card-core, #16161d)"
+                    stroke-width="4"
+                />
+            </svg>
+        </button>
+
+        <h1>{name}</h1>
+        <p class="tagline">{tagline}</p>
+        <p class="bio">{bio}</p>
+
+        <nav class="links" aria-label="Primary links">
+            {links.map((link) => (
+                <a href={link.href} class="pill" data-pulse-trigger>
+                    {link.label}
+                </a>
+            ))}
+        </nav>
+    </div>
+</section>
+
+<script>
+    function bindCardPulses() {
+        document.querySelectorAll("[data-pulse-trigger]").forEach((el) => {
+            const emit = (strength: number) => {
+                const rect = el.getBoundingClientRect();
+                window.dispatchEvent(
+                    new CustomEvent("peano:pulse", {
+                        detail: {
+                            x: rect.left + rect.width * 0.5,
+                            y: rect.top + rect.height * 0.5,
+                            strength,
+                        },
+                    }),
+                );
+            };
+
+            el.addEventListener("pointerenter", () => emit(1.2));
+            el.addEventListener("click", () => emit(1.8));
+        });
+    }
+
+    document.addEventListener("astro:page-load", bindCardPulses);
+    if (document.readyState !== "loading") {
+        bindCardPulses();
+    } else {
+        document.addEventListener("DOMContentLoaded", bindCardPulses, {
+            once: true,
+        });
+    }
+</script>
+
+<style>
+    .card-shell {
+        position: relative;
+        z-index: 10;
+        width: min(92vw, 480px);
+        padding: 5px;
+        border: 1px solid var(--border-accent, rgba(126, 156, 216, 0.35));
+        background: var(--card-bg, rgba(22, 22, 29, 0.78));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    .card-inner {
+        position: relative;
+        padding: 2.5rem 2.25rem;
+        border: 1px solid var(--border-subtle, rgba(126, 156, 216, 0.18));
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+    }
+
+    .corner {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-color: var(--accent, #7fb4ca);
+        border-style: solid;
+        pointer-events: none;
+    }
+    .tl {
+        top: -1px;
+        left: -1px;
+        border-width: 2px 0 0 2px;
+    }
+    .tr {
+        top: -1px;
+        right: -1px;
+        border-width: 2px 2px 0 0;
+    }
+    .bl {
+        bottom: -1px;
+        left: -1px;
+        border-width: 0 0 2px 2px;
+    }
+    .br {
+        bottom: -1px;
+        right: -1px;
+        border-width: 0 2px 2px 0;
+    }
+
+    .monogram-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-primary, #dcd7ba);
+        cursor: pointer;
+        padding: 0;
+        margin-bottom: 0.25rem;
+        transition:
+            transform 0.2s ease,
+            color 0.2s ease;
+    }
+
+    .monogram-btn:hover {
+        color: var(--accent, #7fb4ca);
+        transform: scale(1.04);
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.65rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--text-primary, #dcd7ba);
+    }
+
+    .tagline {
+        margin: 0;
+        font-family:
+            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        letter-spacing: 0.03em;
+        color: var(--accent, #7fb4ca);
+    }
+
+    .bio {
+        margin: 0.25rem 0 0.75rem;
+        font-size: 0.94rem;
+        line-height: 1.6;
+        color: var(--text-muted, #9ea3b5);
+        max-width: 38ch;
+    }
+
+    .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+    .pill {
+        padding: 0.45rem 0.95rem;
+        font-family:
+            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        color: var(--text-primary, #dcd7ba);
+        text-decoration: none;
+        border: 1px solid var(--border-accent, rgba(126, 156, 216, 0.35));
+        background: rgba(255, 255, 255, 0.03);
+        transition:
+            border-color 0.2s ease,
+            background 0.2s ease,
+            color 0.2s ease;
+    }
+
+    .pill:hover {
+        border-color: var(--accent, #7fb4ca);
+        background: rgba(127, 180, 202, 0.12);
+        color: #ffffff;
+    }
+</style>
