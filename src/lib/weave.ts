@@ -97,6 +97,8 @@ export class PeanoWeaveEngine {
   private ctx: CanvasRenderingContext2D;
   private offscreen: HTMLCanvasElement;
   private offCtx: CanvasRenderingContext2D;
+  private foreground: HTMLCanvasElement;
+  private foregroundCtx: CanvasRenderingContext2D;
 
   private opts: Required<PeanoOptions>;
   private width = 0;
@@ -128,6 +130,11 @@ export class PeanoWeaveEngine {
     const offCtx = this.offscreen.getContext('2d');
     if (!offCtx) throw new Error('Could not initialize offscreen 2D context');
     this.offCtx = offCtx;
+
+    this.foreground = document.createElement('canvas');
+    const foregroundCtx = this.foreground.getContext('2d');
+    if (!foregroundCtx) throw new Error('Could not initialize foreground 2D context');
+    this.foregroundCtx = foregroundCtx;
 
     this.opts = {
       theme: options.theme ?? 'kanagawa',
@@ -187,9 +194,12 @@ export class PeanoWeaveEngine {
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.offscreen.width = this.canvas.width;
     this.offscreen.height = this.canvas.height;
+    this.foreground.width = this.canvas.width;
+    this.foreground.height = this.canvas.height;
 
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.offCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.foregroundCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     this.buildGeometry();
     this.renderStaticCache();
@@ -298,8 +308,9 @@ export class PeanoWeaveEngine {
     );
 
     if (this.opts.dualWeave) {
+      this.foregroundCtx.clearRect(0, 0, this.width, this.height);
       this.drawRibbonPath(
-        ctx,
+        this.foregroundCtx,
         this.ptsB,
         palette.ribbonStroke,
         palette.ribbonHighlight,
@@ -487,7 +498,16 @@ export class PeanoWeaveEngine {
         continue;
       }
 
-      this.drawWavePoint(w, palette);
+      if (w.curve === 'A') this.drawWavePoint(w, palette);
+    }
+
+    if (this.opts.dualWeave) {
+      // The foreground ribbon and its knockout cover lower lights at each crossing.
+      this.ctx.drawImage(this.foreground, 0, 0, this.width, this.height);
+      for (let i = this.waves.length - 1; i >= 0; i--) {
+        const w = this.waves[i];
+        if (w.curve === 'B') this.drawWavePoint(w, palette);
+      }
     }
 
     this.rafId = requestAnimationFrame(this.tick);
