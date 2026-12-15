@@ -1,23 +1,3 @@
-export type ThemeName = 'kanagawa' | 'catppuccin' | 'monochrome';
-
-export interface PeanoOptions {
-  theme?: ThemeName;
-  dualWeave?: boolean;
-  order?: 2 | 3; // 2 = 9x9, 3 = 27x27
-  baseOpacity?: number;
-  waveSpeed?: number;
-  ambientPulses?: boolean;
-}
-
-interface ThemePalette {
-  bg: string;
-  ribbonStroke: string;
-  ribbonHighlight: string;
-  ribbonCore: string;
-  waveA: string;
-  waveB: string;
-}
-
 interface Point {
   x: number;
   y: number;
@@ -34,32 +14,17 @@ interface WavePoint {
 
 const CURSOR_EMIT_INTERVAL_MS = 90;
 const MAX_ACTIVE_LIGHTS = 24;
+const GRID_ORDER = 3;
+const BASE_OPACITY = 0.22;
+const WAVE_SPEED = 18;
 
-export const THEMES: Record<ThemeName, ThemePalette> = {
-  kanagawa: {
-    bg: '#16161d',
-    ribbonStroke: '#7e9cd8',
-    ribbonHighlight: '#dcd7ba',
-    ribbonCore: '#16161d',
-    waveA: '#7fb4ca',
-    waveB: '#e6c384',
-  },
-  catppuccin: {
-    bg: '#181825',
-    ribbonStroke: '#89b4fa',
-    ribbonHighlight: '#cdd6f4',
-    ribbonCore: '#181825',
-    waveA: '#89dceb',
-    waveB: '#f5c2e7',
-  },
-  monochrome: {
-    bg: '#0c0c0e',
-    ribbonStroke: '#a1a1aa',
-    ribbonHighlight: '#ffffff',
-    ribbonCore: '#0c0c0e',
-    waveA: '#ffffff',
-    waveB: '#d4d4d8',
-  },
+const palette = {
+  bg: '#16161d',
+  ribbonStroke: '#7e9cd8',
+  ribbonHighlight: '#dcd7ba',
+  ribbonCore: '#16161d',
+  waveA: '#7fb4ca',
+  waveB: '#e6c384',
 };
 
 function generatePeano(order: number): Point[] {
@@ -100,7 +65,6 @@ export class PeanoWeaveEngine {
   private foreground: HTMLCanvasElement;
   private foregroundCtx: CanvasRenderingContext2D;
 
-  private opts: Required<PeanoOptions>;
   private width = 0;
   private height = 0;
   private dpr = 1;
@@ -120,7 +84,7 @@ export class PeanoWeaveEngine {
   private ambientTimer = 0;
   private resizeObserver: ResizeObserver;
 
-  constructor(canvas: HTMLCanvasElement, options: PeanoOptions = {}) {
+  constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not initialize 2D context');
@@ -135,15 +99,6 @@ export class PeanoWeaveEngine {
     const foregroundCtx = this.foreground.getContext('2d');
     if (!foregroundCtx) throw new Error('Could not initialize foreground 2D context');
     this.foregroundCtx = foregroundCtx;
-
-    this.opts = {
-      theme: options.theme ?? 'kanagawa',
-      dualWeave: options.dualWeave ?? true,
-      order: options.order ?? 3,
-      baseOpacity: options.baseOpacity ?? 0.22,
-      waveSpeed: options.waveSpeed ?? 12,
-      ambientPulses: options.ambientPulses ?? false,
-    };
 
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
@@ -160,21 +115,6 @@ export class PeanoWeaveEngine {
     this.resize();
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
-  }
-
-  public updateOptions(patch: Partial<PeanoOptions>): void {
-    const needsRebuild =
-      (patch.order !== undefined && patch.order !== this.opts.order) ||
-      (patch.dualWeave !== undefined && patch.dualWeave !== this.opts.dualWeave);
-    const needsRedraw =
-      needsRebuild ||
-      patch.theme !== undefined ||
-      patch.baseOpacity !== undefined;
-
-    Object.assign(this.opts, patch);
-
-    if (needsRebuild) this.buildGeometry();
-    if (needsRedraw) this.renderStaticCache();
   }
 
   public destroy(): void {
@@ -206,8 +146,8 @@ export class PeanoWeaveEngine {
   }
 
   private buildGeometry(): void {
-    const gridN = 3 ** this.opts.order;
-    const rawA = generatePeano(this.opts.order);
+    const gridN = 3 ** GRID_ORDER;
+    const rawA = generatePeano(GRID_ORDER);
     const rawB = rawA.map((p) => ({
       x: gridN - 1 - p.y + 0.5,
       y: p.x + 0.5,
@@ -290,7 +230,6 @@ export class PeanoWeaveEngine {
   }
 
   private renderStaticCache(): void {
-    const palette = THEMES[this.opts.theme];
     const ctx = this.offCtx;
 
     ctx.fillStyle = palette.bg;
@@ -303,23 +242,21 @@ export class PeanoWeaveEngine {
       palette.ribbonHighlight,
       palette.ribbonCore,
       palette.bg,
-      this.opts.baseOpacity,
+      BASE_OPACITY,
       true
     );
 
-    if (this.opts.dualWeave) {
-      this.foregroundCtx.clearRect(0, 0, this.width, this.height);
-      this.drawRibbonPath(
-        this.foregroundCtx,
-        this.ptsB,
-        palette.ribbonStroke,
-        palette.ribbonHighlight,
-        palette.ribbonCore,
-        palette.bg,
-        this.opts.baseOpacity,
-        true
-      );
-    }
+    this.foregroundCtx.clearRect(0, 0, this.width, this.height);
+    this.drawRibbonPath(
+      this.foregroundCtx,
+      this.ptsB,
+      palette.ribbonStroke,
+      palette.ribbonHighlight,
+      palette.ribbonCore,
+      palette.bg,
+      BASE_OPACITY,
+      true
+    );
   }
 
   private samplePoint(pts: Point[], idx: number): Point {
@@ -363,21 +300,12 @@ export class PeanoWeaveEngine {
     strength = 1
   ): void {
     const nearA = this.projectOntoCurve(this.ptsA, x, y);
-    let curve: 'A' | 'B' = 'A';
-    let pos = nearA.pos;
-    let bestDist2 = nearA.dist2;
-
-    if (this.opts.dualWeave) {
-      const nearB = this.projectOntoCurve(this.ptsB, x, y);
-      if (nearB.dist2 < bestDist2) {
-        curve = 'B';
-        pos = nearB.pos;
-        bestDist2 = nearB.dist2;
-      }
-    }
+    const nearB = this.projectOntoCurve(this.ptsB, x, y);
+    const curve = nearB.dist2 < nearA.dist2 ? 'B' : 'A';
+    const { pos, dist2 } = curve === 'B' ? nearB : nearA;
 
     const maxReach = this.cellSize * 1.25;
-    if (bestDist2 > maxReach * maxReach) return;
+    if (dist2 > maxReach * maxReach) return;
 
     const maxLife = (source === 'cursor' ? 0.9 : 1.25) * strength;
     const radius = this.cellSize * (source === 'cursor' ? 0.85 : 1.15);
@@ -414,7 +342,7 @@ export class PeanoWeaveEngine {
     this.spawnPairAt(x, y, 'pulse', e.detail?.strength ?? 1.15);
   }
 
-  private drawWavePoint(w: WavePoint, palette: ThemePalette): void {
+  private drawWavePoint(w: WavePoint): void {
     const pts = w.curve === 'A' ? this.ptsA : this.ptsB;
     const center = this.samplePoint(pts, w.pos);
     const lifeRatio = w.life / w.maxLife;
@@ -470,27 +398,24 @@ export class PeanoWeaveEngine {
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
 
-    if (this.opts.ambientPulses) {
-      this.ambientTimer += dt;
-      if (this.ambientTimer > 2.8) {
-        this.ambientTimer = 0;
-        this.spawnPairAt(
-          Math.random() * this.width,
-          Math.random() * this.height,
-          'pulse',
-          1
-        );
-      }
+    this.ambientTimer += dt;
+    if (this.ambientTimer > 2.8) {
+      this.ambientTimer = 0;
+      this.spawnPairAt(
+        Math.random() * this.width,
+        Math.random() * this.height,
+        'pulse',
+        1
+      );
     }
 
     this.ctx.drawImage(this.offscreen, 0, 0, this.width, this.height);
 
-    const palette = THEMES[this.opts.theme];
     const maxPos = this.ptsA.length - 1;
 
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const w = this.waves[i];
-      w.pos += w.dir * this.opts.waveSpeed * dt;
+      w.pos += w.dir * WAVE_SPEED * dt;
       w.life -= dt;
 
       if (w.life <= 0 || w.pos < 0 || w.pos > maxPos) {
@@ -498,16 +423,14 @@ export class PeanoWeaveEngine {
         continue;
       }
 
-      if (w.curve === 'A') this.drawWavePoint(w, palette);
+      if (w.curve === 'A') this.drawWavePoint(w);
     }
 
-    if (this.opts.dualWeave) {
-      // The foreground ribbon and its knockout cover lower lights at each crossing.
-      this.ctx.drawImage(this.foreground, 0, 0, this.width, this.height);
-      for (let i = this.waves.length - 1; i >= 0; i--) {
-        const w = this.waves[i];
-        if (w.curve === 'B') this.drawWavePoint(w, palette);
-      }
+    // The foreground ribbon and its knockout cover lower lights at each crossing.
+    this.ctx.drawImage(this.foreground, 0, 0, this.width, this.height);
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      if (w.curve === 'B') this.drawWavePoint(w);
     }
 
     this.rafId = requestAnimationFrame(this.tick);

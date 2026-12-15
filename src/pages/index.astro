@@ -4,20 +4,14 @@ import ProfileCard from "../components/ProfileCard.astro";
 ---
 
 <!doctype html>
-<html lang="en" data-theme="kanagawa">
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Declan O'Leary</title>
     </head>
     <body>
-        <PeanoBackground
-            theme="kanagawa"
-            dualWeave={true}
-            order={3}
-            baseOpacity={0.22}
-            showControls={true}
-        />
+        <PeanoBackground />
 
         <main class="viewport-center">
             <ProfileCard />
@@ -26,8 +20,7 @@ import ProfileCard from "../components/ProfileCard.astro";
 </html>
 
 <style is:global>
-    :root,
-    :root[data-theme="kanagawa"] {
+    :root {
         --card-bg: rgba(22, 22, 29, 0.78);
         --card-core: #16161d;
         --text-primary: #dcd7ba;
@@ -35,26 +28,6 @@ import ProfileCard from "../components/ProfileCard.astro";
         --accent: #7fb4ca;
         --border-accent: rgba(126, 156, 216, 0.35);
         --border-subtle: rgba(126, 156, 216, 0.16);
-    }
-
-    :root[data-theme="catppuccin"] {
-        --card-bg: rgba(24, 24, 37, 0.8);
-        --card-core: #181825;
-        --text-primary: #cdd6f4;
-        --text-muted: #a6adc8;
-        --accent: #89dceb;
-        --border-accent: rgba(137, 180, 250, 0.35);
-        --border-subtle: rgba(137, 180, 250, 0.16);
-    }
-
-    :root[data-theme="monochrome"] {
-        --card-bg: rgba(12, 12, 14, 0.84);
-        --card-core: #0c0c0e;
-        --text-primary: #f4f4f5;
-        --text-muted: #a1a1aa;
-        --accent: #ffffff;
-        --border-accent: rgba(255, 255, 255, 0.28);
-        --border-subtle: rgba(255, 255, 255, 0.12);
     }
 
     * {
