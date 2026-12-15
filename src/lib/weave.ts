@@ -307,7 +307,7 @@ export class PeanoWeaveEngine {
     const maxReach = this.cellSize * 1.25;
     if (dist2 > maxReach * maxReach) return;
 
-    const maxLife = (source === 'cursor' ? 0.9 : 1.25) * strength;
+    const maxLife = (source === 'cursor' ? 1.25 : 1.25) * strength;
     const radius = this.cellSize * (source === 'cursor' ? 0.85 : 1.15);
 
     this.waves.push(
